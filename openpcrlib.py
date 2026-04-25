@@ -80,6 +80,7 @@ class OpenPCR:
         time.sleep(2) # If no waiting time is given, readstatus fails.
         recurse = 0
         def checkNonce():
+            nonlocal recurse
             try:
                 Status = self.readstatus()
                 if Status['nonce'] == NewNonce:
