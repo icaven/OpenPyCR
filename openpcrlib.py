@@ -1,4 +1,4 @@
-import time, sys, os.path, json
+import glob, time, sys, os.path, json
 from subprocess import check_output
 
 class OpenPCR:
@@ -23,8 +23,13 @@ class OpenPCR:
     def DefaultPlatformPath(self):
         'Checks "usual" mount locations on supported platforms and returns directory if successful.'
         if self.platform == 'lin':
-            return '/media/OPENPCR/' # Ubuntu mountpoint, at least.
-            # TODO: Cascade through potential mountpoints on other linuxes, using os.path.exists()?
+            # Search common Linux mount locations, including user-session mounts (e.g. /media/<user>/OPENPCR).
+            candidates = glob.glob('/media/*/OPENPCR/') + ['/media/OPENPCR/', '/mnt/OPENPCR/']
+            for path in candidates:
+                if os.path.exists(path):
+                    return path
+            print("Could not find OPENPCR device. Is it turned on and mounted?")
+            return ''
         elif self.platform == 'win':
             print("Windows not yet supported. You can try manually invoking the OpenPCR() object with a "+\
                   "'devicepath' argument consisting of the openpcr mountpoint, if you like; be sure to "+\
@@ -46,7 +51,8 @@ class OpenPCR:
                   "'devicepath' argument consisting of the openpcr mountpoint, if you like; be sure to "+\
                   "share your results if it works!")
             return ''
-
+        return None
+    
     def sendprogram(self,program):
         'Sends a program to the OpenPCR and prints a verification if successful.'
         assert(self.devicepath)
