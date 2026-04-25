@@ -1,0 +1,39 @@
+How to write programs for OpenPCR:
+
+ Programs for OpenPCR should be written in YAML format.
+ This format specifies "key=value" pairs separated by
+ the ampersand ("&") symbol, as in:
+ "key1=value1&key2=value2"
+
+ All OpenPCR programs start with the pair "s=ACGTC".
+
+ If a new program is being uploaded, this is followed
+ by "c=start" to start the device, thus:
+ "s=ACGTC&c=start"
+
+ Additional keys specify global program parameters,
+ as well as the program itself. Global params are:
+
+ n: Program name. i.e. "n=OpenPyCR Test"
+ l: Lid temperature, i.e. "l=95"
+ d: A value used in verification, automatically added
+     by OpenPyCR. Don't specify.
+ o: Contrast of the display on the device. In early
+     models, this may instead be "t".
+
+ To format a program (keyed "p"), use this idiom:
+ p=(repetitions[s|t|label][s|t|label][s|t|label])
+
+ Where "s" is seconds and "t" is temperature. i.e.,
+ to program an archetypical PCR, use:
+ p=(35[20|95|Denature][10|55|Anneal][90|70|Extend])
+
+ Additional round-bracketed repeat statements may
+ be used to create more complex programs:
+ p=(35[20|95|Den][10|55|Ann][90|70|Ext])(1[999|4|Cool])
+
+ Programs cannot be longer than 252 characters.
+ Programs cannot have more than 16 'top level' steps.
+ Programs cannot have of more than 20 cycles.
+ Programs cannot have of more than 30 steps.
+ Lid temperature cannot be expressed as a decimal.
