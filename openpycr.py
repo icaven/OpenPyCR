@@ -59,7 +59,7 @@ def initOpenPCR():
     try:
         Dev = OpenPCR()
         return Dev
-    except AssertionError:
+    except RuntimeError:
         print("OpenPCR not available at specified mountpoint.")
         exit() # Cut losses!
 

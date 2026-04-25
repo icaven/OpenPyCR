@@ -16,9 +16,7 @@ class OpenPCR:
             self.devicepath = devicepath # Just assume user knows what s/he is doing..
 
         if not os.path.exists(self.devicepath):
-            print("Directory specified (default /media/OPENPCR) does not exist. Is OpenPCR turned on?")
-            self.devicepath = ''
-        assert(self.devicepath)
+            raise RuntimeError("Device path '{0}' does not exist. Is OpenPCR turned on?".format(self.devicepath))
 
     def DefaultPlatformPath(self):
         'Checks "usual" mount locations on supported platforms and returns directory if successful.'
@@ -56,7 +54,8 @@ class OpenPCR:
     
     def sendprogram(self,program):
         'Sends a program to the OpenPCR and prints a verification if successful.'
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         Status = self.readstatus()
         CurrentNonce = Status['nonce']
 #        CurrentNonce = 65534 # For debugging purposes only, replace with the above..
@@ -99,16 +98,19 @@ class OpenPCR:
         checkNonce() # Start checking.
 
     def _sendprogram(self,program):
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         with open(self.devicepath+'CONTROL.TXT', encoding='utf-8', mode='w') as ProgramPipe:
             ProgramPipe.write(program)
 
     def test(self):
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         self.sendprogram('s=ACGTC&c=start&n=OpenPyCR Test Program&p=(20[10|45|TestStep1][20|25|TestStep2])')
 
     def stop(self):
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         self.sendprogram('s=ACGTC&c=stop')
 
     def ncc(self):
@@ -131,7 +133,8 @@ class OpenPCR:
 
     def readstatus(self):
         'Calls ncc and translates output into a dictionary of values.'
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         statustxt = self.ncc()
         statusdict = {}
         for entry in statustxt.split("&"):
@@ -177,7 +180,8 @@ class OpenPCR:
         keyorder is a list of dictionary keys to use, in desired order, when
         formatting output. The default provides the elapsed time in seconds,
         current cycle number, and temperature of the block.'''
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         S = self.readstatus()
         if (S['state'] == 'stopped') or (S['job'] == 'idle'):
             return 'Inactive' # OpenPCR not running, will probably raise keyerrors below if we proceed.
@@ -193,7 +197,8 @@ class OpenPCR:
 
     def printstatus(self):
         'Calls readstatus and prints useful information to stdout.'
-        assert(self.devicepath)
+        if not self.devicepath:
+            raise RuntimeError("No device path set.")
         S = self.readstatus()
         if S['state'] == 'complete':
             print("Program complete.")
