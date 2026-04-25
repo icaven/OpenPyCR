@@ -125,7 +125,6 @@ elif argv[1] == 'log':
                         LogFile.write(LogLine+'\n')
                     time.sleep(interval)
 elif argv[1] == 'about':
-    print("Foo")
     with open("README.md", encoding='utf-8', mode='r') as ReadIn:
         AboutMsg = ReadIn.read()
     print(AboutMsg)
