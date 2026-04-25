@@ -80,24 +80,19 @@ class OpenPCR:
         self._sendprogram(assembledprogram)
 
         time.sleep(PROGRAM_READ_DELAY_SECS)
-        recurse = 0
-        def checkNonce():
-            nonlocal recurse
+        for _ in range(6):
             try:
                 Status = self.readstatus()
                 if Status['nonce'] == NewNonce:
                     print("Program sent successfully!")
                 else:
                     print("Nonce values unchanged; program may not have sent correctly.")
+                break
             except ValueError:
-                if recurse < 6: # Max 5 seconds wait after initial second.
-                    print("Waiting for OpenPCR to respond..")
-                    time.sleep(1)
-                    recurse += 1
-                    checkNonce() # Recursive function calls, yay! (Puppies may die.)
-                else:
-                    print("OpenPCR not responding to checkstatus calls. Giving up.")
-        checkNonce() # Start checking.
+                print("Waiting for OpenPCR to respond..")
+                time.sleep(1)
+        else:
+            print("OpenPCR not responding to checkstatus calls. Giving up.")
 
     def _sendprogram(self,program):
         if not self.devicepath:
