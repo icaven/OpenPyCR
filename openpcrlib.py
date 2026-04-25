@@ -1,5 +1,5 @@
 import glob
-import os.path
+import os
 import sys
 import time
 from subprocess import check_output, CalledProcessError
@@ -114,8 +114,32 @@ class OpenPCR:
             raise RuntimeError("No device path set.")
         self.sendprogram('s=ACGTC&c=stop')
     
-    def ncc(self):
-        """Low-level. Calls ncc binary for the appropriate platform, returns raw output as string."""
+    def _read_status_no_cache(self):
+        """Read STATUS.TXT bypassing the OS page cache. Returns a UTF-8 string, or None on failure."""
+        path = self.devicepath + "STATUS.TXT"
+        if self.platform == 'lin':
+            fd = os.open(path, os.O_RDONLY)
+            try:
+                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                return os.read(fd, 4096).rstrip(b'\x00').decode('utf-8').strip()
+            except OSError:
+                return None
+            finally:
+                os.close(fd)
+        elif self.platform == 'dar':
+            import fcntl
+            fd = os.open(path, os.O_RDONLY)
+            try:
+                fcntl.fcntl(fd, fcntl.F_NOCACHE, 1)
+                return os.read(fd, 4096).rstrip(b'\x00').decode('utf-8').strip()
+            except OSError:
+                return None
+            finally:
+                os.close(fd)
+        return None
+
+    def _ncc_binary(self):
+        """Fallback: calls the ncc binary for the appropriate platform, returns raw output as string."""
         if (self.platform == 'lin') or (self.platform == 'dar'):  # Assuming that mac uses same binary here.
             try:
                 ByteStatus = check_output(["./ncc", self.devicepath + "STATUS.TXT"])
@@ -133,6 +157,13 @@ class OpenPCR:
             return None
         StrStatus = str(ByteStatus, encoding='utf-8')
         return StrStatus
+
+    def ncc(self):
+        """Read STATUS.TXT without the OS page cache; falls back to the ncc binary if needed."""
+        result = self._read_status_no_cache()
+        if result is None:
+            result = self._ncc_binary()
+        return result
     
     def readstatus(self):
         """Calls ncc and translates output into a dictionary of values."""
@@ -141,9 +172,11 @@ class OpenPCR:
         statustxt = self.ncc()
         if statustxt is None:
             raise RuntimeError("Could not read device status; ncc returned no output.")
+        statustxt = statustxt.replace('\x00', '')
         statusdict = {}
         for entry in statustxt.split("&"):
-            key, val = entry.split("=")
+            key, val = entry.split("=", 1)
+            val = val.strip()
             if key == 's':  # State: running, idle, etc.
                 statusdict['state'] = val
             elif key == 't':  # Job: Heating/Cooling/Holding
