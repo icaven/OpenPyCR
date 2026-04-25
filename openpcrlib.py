@@ -51,7 +51,8 @@ class OpenPCR:
                   "'devicepath' argument consisting of the openpcr mountpoint, if you like; be sure to "+\
                   "share your results if it works!")
             return ''
-        return None
+        print("Unrecognised platform '{0}'; cannot determine device path.".format(self.platform))
+        return ''
     
     def sendprogram(self,program):
         'Sends a program to the OpenPCR and prints a verification if successful.'
