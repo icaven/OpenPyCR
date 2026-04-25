@@ -1,0 +1,1 @@
+s=ACGTC&c=start&n=OneCycleTest&p=(1[5|25|Cool][5|30|Heat])

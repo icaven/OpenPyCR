@@ -1,14 +1,14 @@
-#OpenPyCR
+# OpenPyCR
 
-##What
+## What
 A simple Python 3 library/client for controlling and monitoring OpenPCR.
-##Why
+## Why
 The official OpenPCR client is written in Adobe Air, which is no longer supported on
 Linux and isn't an Open Source platform in any case.
 Also, Python 3 is an easier language to develop further, making it more likely that
 others will extend this work to make OpenPCR even better.
 
-##Where
+## Where
 Immediate needs for this client include code to make it fully cross-platform. The
 ncc binaries that allow reading of machine state are compiled for Windows and Linux,
 presumably the Linux binaries are also used for Mac. All that should be needed to
@@ -30,8 +30,8 @@ programming if feedback is provided to the PC through other means; a turbidity
 meter or spectrometer might read samples and adjust cycling parameters, for example,
 a prospect unlikely to be achievable with the OpenPCR hardware as-is.
 
-##How
-###Usage
+## How
+### Usage
 openpycr [option] <args..>\nOptions:
 * status - Print a one-time status report to stdout
 * monitor - Open a curses monitor for OpenPCR device
@@ -41,7 +41,7 @@ openpycr [option] <args..>\nOptions:
 * log <interval> <file> - Append csv-formatted log data every <interval> seconds to a file or stdout (use '-')
 * proghelp - Print information on how to format programs.
 
-###Technical
+### Technical
 OpenPCR uses an unconventional PC:Device interface; when connected, it mounts what
 appears to be a (very small) mass storage device called "OPENPCR". Two files in
 particular are relevant here; "CONTROL.TXT" and "STATUS.TXT"
