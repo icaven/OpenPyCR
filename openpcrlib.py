@@ -1,6 +1,8 @@
 import glob, time, sys, os.path, json
 from subprocess import check_output
 
+PROGRAM_READ_DELAY_SECS = 2  # Wait for device to read newly written CONTROL.TXT before checking status.
+
 class OpenPCR:
     def __init__(self,devicepath=''):
         self.platform = sys.platform[:3]
@@ -77,7 +79,7 @@ class OpenPCR:
         assembledprogram = "&".join(dissectedprogram) # Reassembles YAML-formatted program.
         self._sendprogram(assembledprogram)
 
-        time.sleep(2) # If no waiting time is given, readstatus fails.
+        time.sleep(PROGRAM_READ_DELAY_SECS)
         recurse = 0
         def checkNonce():
             nonlocal recurse
