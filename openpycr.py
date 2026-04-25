@@ -109,6 +109,7 @@ elif argv[1] == 'log':
                     print("Program not running; OpenPCR Inactive.")
                     break
                 print(LogLine)
+                time.sleep(interval)
         else:
             logfile = argv[3]
             with open(logfile, encoding='utf-8', mode='a') as LogFile:
