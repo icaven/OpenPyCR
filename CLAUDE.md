@@ -25,14 +25,13 @@ The CLI requires a physical OpenPCR device mounted at `/media/$USER/OPENPCR/` (L
 
 - **`openpcrlib.py`** — the `OpenPCR` class; all device interaction lives here.
 - **`openpycr.py`** — thin CLI wrapper; parses `argv` and calls `openpcrlib`.
-- **`ncc` / `ncc.exe`** — pre-compiled "No Cache Cat" binaries from the original OpenPCR distribution. These are required to read `STATUS.TXT` because the OS caches the file and Python cannot bypass this cache natively. The Linux binary is invoked via `subprocess.check_output(["./ncc", ...])`, so the script must be run from the repo root.
 
 ## Device Communication Protocol
 
 OpenPCR mounts as a USB mass-storage device. Two files matter:
 
 - **`CONTROL.TXT`** — write a program string here to upload a new program.
-- **`STATUS.TXT`** — read this (via `ncc`) to get device state.
+- **`STATUS.TXT`** — read this directly to get device state.
 
 Both files use an `&`-delimited `key=value` format (called "YAML" in the source, though it is not standard YAML). Example program string:
 

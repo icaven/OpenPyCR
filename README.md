@@ -9,11 +9,12 @@ Also, Python 3 is an easier language to develop further, making it more likely t
 others will extend this work to make OpenPCR even better.
 
 ## Where
-Immediate needs for this client include code to make it fully cross-platform. The
-ncc binaries that allow reading of machine state are compiled for Windows and Linux,
-presumably the Linux binaries are also used for Mac. All that should be needed to
-make this cross-platform is to amend openpcrlib with default mount directories for
-OpenPCR. I (Cathal) have no intention of doing so, as I only use/endorse Linux.
+Immediate needs for this client include code to make it fully cross-platform.
+Reading of machine state now uses pure Python cache eviction (`posix_fadvise` on
+Linux, `F_NOCACHE` on macOS) rather than compiled binaries. All that should be
+needed to make this cross-platform is to amend openpcrlib with default mount
+directories for OpenPCR. I (Cathal) have no intention of doing so, as I only
+use/endorse Linux.
 It may also be necessary to identify Linux distros other than Ubuntu if they have
 different mountpoints to the Ubuntu default (/media/OPENPCR).
 
@@ -48,9 +49,6 @@ particular are relevant here; "CONTROL.TXT" and "STATUS.TXT"
 To upload new programs, one simply writes/overwrites "CONTROL.TXT" with the new
 program. To read the status of the device, one fetches the contents of "STATUS.TXT".
 
-However, some level of system cachine prevents repeated reading of STATUS.TXT,
-yielding the same answer as the first read every time thereafter. Extensive
-experimentation and documentation-scanning in Python 3 was fruitless in finding a
-means to avoid this problem, and so this program currently relies on the "No Cache
-Cat" binaries from the original OpenPCR distribution. A native python solution would
-be very welcome, if only to satisfy my curiousity.
+However, some level of system caching prevents repeated reading of STATUS.TXT,
+yielding the same answer as the first read every time thereafter. `openpcrlib.py`
+addresses this using OS-level cache eviction before each read.

@@ -2,7 +2,6 @@ import glob
 import os
 import sys
 import time
-from subprocess import check_output, CalledProcessError
 
 PROGRAM_READ_DELAY_SECS = 2  # Wait for device to read newly written CONTROL.TXT before checking status.
 
@@ -47,8 +46,7 @@ class OpenPCR:
         elif self.platform == 'os2':
             print("OS/2 not yet supported. You can try manually invoking the OpenPCR() object with a "
                   "'devicepath' argument consisting of the openpcr mountpoint, if you like; be sure to "
-                  "share your results if it works!\n"
-                  "Please note, there is no 'ncc' binary for OS2, so reading OpenPCR status is not possible.")
+                  "share your results if it works!")
             return ''
         elif self.platform == 'cyg':
             print("Cygwin not yet supported. You can try manually invoking the OpenPCR() object with a "
@@ -114,7 +112,7 @@ class OpenPCR:
             raise RuntimeError("No device path set.")
         self.sendprogram('s=ACGTC&c=stop')
     
-    def _read_status_no_cache(self):
+    def _read_status(self):
         """Read STATUS.TXT bypassing the OS page cache. Returns a UTF-8 string, or None on failure."""
         path = self.devicepath + "STATUS.TXT"
         if self.platform == 'lin':
@@ -138,40 +136,13 @@ class OpenPCR:
                 os.close(fd)
         return None
 
-    def _ncc_binary(self):
-        """Fallback: calls the ncc binary for the appropriate platform, returns raw output as string."""
-        if (self.platform == 'lin') or (self.platform == 'dar'):  # Assuming that mac uses same binary here.
-            try:
-                ByteStatus = check_output(["./ncc", self.devicepath + "STATUS.TXT"])
-            except (OSError, CalledProcessError):
-                print("'ncc' binary exited with an error. Platform may be incompatible.")
-                return None
-        elif (self.platform == 'win') or (self.platform == 'cyg'):  # Assuming cygwin calls windows binary.
-            try:
-                ByteStatus = check_output(["./ncc.exe", self.devicepath + "STATUS.TXT"])  # Totally untested.
-            except (OSError, CalledProcessError):
-                print("'ncc.exe' binary exited with an error. Platform may be incompatible.")
-                return None
-        else:
-            print("System not supported.")
-            return None
-        StrStatus = str(ByteStatus, encoding='utf-8')
-        return StrStatus
-
-    def ncc(self):
-        """Read STATUS.TXT without the OS page cache; falls back to the ncc binary if needed."""
-        result = self._read_status_no_cache()
-        if result is None:
-            result = self._ncc_binary()
-        return result
-    
     def readstatus(self):
-        """Calls ncc and translates output into a dictionary of values."""
+        """Reads STATUS.TXT and translates output into a dictionary of values."""
         if not self.devicepath:
             raise RuntimeError("No device path set.")
-        statustxt = self.ncc()
+        statustxt = self._read_status()
         if statustxt is None:
-            raise RuntimeError("Could not read device status; ncc returned no output.")
+            raise RuntimeError("Could not read device status.")
         statustxt = statustxt.replace('\x00', '')
         statusdict = {}
         for entry in statustxt.split("&"):
