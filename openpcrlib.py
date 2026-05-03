@@ -3,6 +3,8 @@ import os
 import sys
 import time
 
+from fat_reader import read_fat_file_raw
+
 PROGRAM_READ_DELAY_SECS = 2  # Wait for device to read newly written CONTROL.TXT before checking status.
 
 
@@ -39,9 +41,11 @@ class OpenPCR:
                   "share your results if it works!")
             return ''
         elif self.platform == 'dar':
-            print("Mac/Darwin not yet supported. You can try manually invoking the OpenPCR() object with a "
-                  "'devicepath' argument consisting of the openpcr mountpoint, if you like; be sure to "
-                  "share your results if it works!")
+            candidates = ['/Volumes/OPENPCR/']
+            for path in candidates:
+                if os.path.exists(path):
+                    return path
+            print("Could not find OPENPCR device. Is it turned on and mounted?")
             return ''
         elif self.platform == 'os2':
             print("OS/2 not yet supported. You can try manually invoking the OpenPCR() object with a "
@@ -125,15 +129,21 @@ class OpenPCR:
             finally:
                 os.close(fd)
         elif self.platform == 'dar':
-            import fcntl
-            fd = os.open(path, os.O_RDONLY)
+            import subprocess
+
+            # Get the raw device node for the mounted volume
+            result = subprocess.run(
+                ['df', self.devicepath],
+                capture_output=True, text=True
+            )
+            # example df output: "/dev/disk2s1  ..."
+            dev_node = result.stdout.splitlines()[-1].split()[0]
+            raw_node = dev_node.replace('/dev/disk', '/dev/rdisk')  # rdisk = raw device
+
             try:
-                fcntl.fcntl(fd, fcntl.F_NOCACHE, 1)
-                return os.read(fd, 4096).rstrip(b'\x00').decode('utf-8').strip()
-            except OSError:
+                return read_fat_file_raw(raw_node, 'STATUS.TXT')
+            except NotImplementedError:
                 return None
-            finally:
-                os.close(fd)
         return None
 
     def readstatus(self):
