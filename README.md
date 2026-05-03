@@ -9,14 +9,13 @@ Also, Python 3 is an easier language to develop further, making it more likely t
 others will extend this work to make OpenPCR even better.
 
 ## Where
-Immediate needs for this client include code to make it fully cross-platform.
-Reading of machine state now uses pure Python cache eviction (`posix_fadvise` on
-Linux, `F_NOCACHE` on macOS) rather than compiled binaries. All that should be
-needed to make this cross-platform is to amend openpcrlib with default mount
-directories for OpenPCR. I (Cathal) have no intention of doing so, as I only
-use/endorse Linux.
+This client supports Linux and macOS. Reading of machine state uses pure Python
+cache eviction (`posix_fadvise` on Linux, direct raw device reads via `/dev/rdisk`
+on macOS) rather than compiled binaries. Windows support would require adding
+default mount directories for OpenPCR on that platform.
 It may also be necessary to identify Linux distros other than Ubuntu if they have
-different mountpoints to the Ubuntu default (/media/OPENPCR).
+different mountpoints to the Ubuntu default (/media/OPENPCR), although any mount point
+/media/*/OPENPCR should work.
 
 Further development of this library/client might head towards a Tcl/Tk GUI, locally-
 hosted webapp, or a daemon for smartphone control when connected to a networked PC.
