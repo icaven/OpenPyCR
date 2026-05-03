@@ -145,12 +145,15 @@ class OpenPCR:
             raise RuntimeError("Could not read device status.")
         statustxt = statustxt.replace('\x00', '')
         statusdict = {}
-        for entry in statustxt.split("&"):
+        entries = statustxt.split("&")
+        for entry in entries:
+            if '=' not in entry:
+                continue
             key, val = entry.split("=", 1)
             val = val.strip()
-            if key == 's':  # State: running, idle, etc.
+            if key == 's':  # State: running, stopped, etc.
                 statusdict['state'] = val
-            elif key == 't':  # Job: Heating/Cooling/Holding
+            elif key == 't':  # Job: Heating/Cooling/Holding/Idle
                 statusdict['job'] = val
             elif key == 'b':  # Temperature of the block; Celsius.
                 statusdict['blocktemp'] = float(val)
@@ -168,7 +171,7 @@ class OpenPCR:
                 # Remainders, for hours:mins:seconds
                 extramins = mins - (hours * 60)
                 extrasecs = secs - (mins * 60)
-                formattedtime = '{0}:{1}:{2}'.format(hours, extramins, extrasecs)
+                formattedtime = '{0:d}:{1:02d}:{2:02d}'.format(hours, extramins, extrasecs)
                 statusdict['timeleft'] = formattedtime
             elif key == 'p':  # Name of current step, if given.
                 statusdict['currentstep'] = val
@@ -176,6 +179,8 @@ class OpenPCR:
                 statusdict['cycle'] = int(val)
             elif key == 'n':  # Program name, if given.
                 statusdict['program'] = val
+            elif key == 'o':  # Contrast.
+                statusdict['contrast'] = int(val)
             elif key == 'd':
                 # The "number-used-once" that helps verify program sending.
                 # No other function, generally safe to ignore except when
@@ -214,10 +219,12 @@ class OpenPCR:
             raise RuntimeError("No device path set.")
         S = self.readstatus()
         if S['state'] == 'complete':
-            print("Program complete.")
+            print("Program complete.", end="")
             return None
         if S['state'] == 'stopped':
-            print("System idle. No program running.")
+            print("System ready. No program running.")
+            idle_status = f"""Block: {S['blocktemp']}°C, Lid: {S['lidtemp']}°C, Contrast: {S['contrast']}"""
+            print(idle_status, end="")
             return None
         PrettyStatus = '''Current Program: {0}
  Step '{1}' of cycle {2}
@@ -225,5 +232,5 @@ class OpenPCR:
  Block: {4}°C, Lid: {5}°C
  Remaining Time: {6}'''.format(S['program'], S['currentstep'], str(S['cycle']), S['job'], str(S['blocktemp']),
                                str(S['lidtemp']), S['timeleft'])
-        print(PrettyStatus)
+        print(PrettyStatus, end="")
         return None

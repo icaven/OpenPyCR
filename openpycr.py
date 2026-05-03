@@ -1,58 +1,49 @@
 #!/usr/bin/env python3
-import curses
 import time
 from openpcrlib import OpenPCR
 from sys import argv, stdin
 
 
-class CursesDisplay():
-    def __init__(self, scr, dev):
-        self.scr = scr
-        self.dev = dev
-    
-    def monitor(self):
-        self.scr.nodelay(1)  # Make self.scr.getch nonblocking.
-        while True:
-            self.printStatusMsg()
-            time.sleep(1)
-            char = self.scr.getch()
-            if char != -1:
-                break
-    
-    def writeln(self, string):
-        self.scr.erase()  # Clear window
-        self.scr.addstr(0, 0, string)
-        self.scr.refresh()
-    
-    def printStatusMsg(self):
-        S = self.dev.readstatus()
-        try:
-            PrettyStatus = 'Welcome to the OpenPyCR Real-time Monitor.\n'
-            PrettyStatus += 'Current Program: {0}\n'.format(S['program'])
-            PrettyStatus += ' Step "{0}" of cycle {1}\n'.format(S['currentstep'], str(S['cycle']))
-            PrettyStatus += ' Currently: {0}\n'.format(S['job'])
-            PrettyStatus += ' Block: {0}C, Lid: {1}C\n'.format(str(S['blocktemp']), str(S['lidtemp']))
-            PrettyStatus += ' Remaining Time: {0}\n(Press any key to exit monitor mode)'.format(S['timeleft'])
-        except KeyError:
-            PrettyStatus = 'Run Finished.\n(Press any key to exit monitor mode)'
-        self.writeln(PrettyStatus)
-
-
-def CursesMonitor():
-    stdscr = curses.initscr()
-    curses.cbreak()
+def PlainMonitor():
+    prev_lines = 0
     try:
-        Console = CursesDisplay(stdscr, Dev)
-        Console.monitor()
-    finally:
-        curses.nocbreak()
-        curses.endwin()
+        while True:
+            try:
+                S = Dev.readstatus()
+            except RuntimeError as e:
+                out = [str(e)]
+            else:
+                state = S.get('state', '')
+                if state == 'complete':
+                    out = ["Program complete."]
+                elif state in ('stopped', 'ready'):
+                    out = [
+                        f"System {state}. No program running. Job: {S.get('job', '?')}",
+                        f"Block: {S.get('blocktemp', '?')}°C, Lid: {S.get('lidtemp', '?')}°C, Contrast: {S['contrast']}",
+                    ]
+                else:
+                    out = [
+                        f"Program:  {S.get('program', '?')}",
+                        f"Step:     '{S.get('currentstep', '?')}' of cycle {S.get('cycle', '?')}",
+                        f"Job:      {S.get('job', '?')}",
+                        f"Block:    {S.get('blocktemp', '?')}°C, Lid: {S.get('lidtemp', '?')}°C",
+                        f"Remain:   {S.get('timeleft', '?')}",
+                    ]
+            out.append("Ctrl-C to exit")
+            if prev_lines:
+                print(f"\033[{prev_lines}A\033[J", end="", flush=True)
+            for line in out:
+                print(f"\r\033[K{line}")
+            prev_lines = len(out)
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
 
 
 def usage():
     print("Usage: openpycr [option] <args..>\nOptions:")
     print(" status - Print a one-time status message.")
-    print(" monitor - Open a curses monitor for OpenPCR device")
+    print(" monitor - Open a monitor for OpenPCR device")
     print(" sendstring <string> - Send a program string to the device")
     print(" sendprogram <file> - Upload a program from flat text file or\n       stdin (use '-') to the device")
     print(" stop - Send a stop signal to the device")
@@ -82,7 +73,7 @@ if __name__ == '__main__':
         Dev.printstatus()
     elif argv[1] == 'monitor':
         Dev = initOpenPCR()
-        CursesMonitor()
+        PlainMonitor()
     elif argv[1] == 'sendstring':
         Dev = initOpenPCR()
         if len(argv) != 3:
