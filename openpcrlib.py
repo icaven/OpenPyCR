@@ -83,22 +83,32 @@ class OpenPCR:
         
         dissectedprogram.insert(1, NonceCMD)  # Add new nonce to program.
         assembledprogram = "&".join(dissectedprogram)  # Reassembles YAML-formatted program.
+        is_start = 'c=start' in assembledprogram
         self._sendprogram(assembledprogram)
-        
+
         time.sleep(PROGRAM_READ_DELAY_SECS)
         for _ in range(6):
             try:
                 Status = self.readstatus()
-                if Status['nonce'] == NewNonce:
-                    print("Program sent successfully!")
+                state = Status.get('state')
+                nonce_ok = Status.get('nonce') == NewNonce
+                if is_start:
+                    job = Status.get('job', '').lower()
+                    if state in ('running', 'complete', 'lidwait') or job.startswith(('heating', 'cooling', 'holding')):
+                        print("Program sent successfully!")
+                        return
+                    time.sleep(1)  # keep polling until device enters running/heating state
                 else:
-                    print("Nonce values unchanged; program may not have sent correctly.")
-                break
-            except ValueError:
-                print("Waiting for OpenPCR to respond..")
+                    if nonce_ok:
+                        print("Program sent successfully!")
+                        return
+                    break  # stop command: device didn't acknowledge
+            except Exception:
+                # STATUS.TXT may be transiently unreadable while the device rewrites it.
                 time.sleep(1)
         else:
-            print("OpenPCR not responding to checkstatus calls. Giving up.")
+            raise RuntimeError("OpenPCR not responding after 6 attempts.")
+        raise RuntimeError("Device did not acknowledge the program (nonce unchanged).")
     
     def _sendprogram(self, program):
         if not self.devicepath:
