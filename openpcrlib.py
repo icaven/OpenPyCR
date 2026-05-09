@@ -65,7 +65,7 @@ class OpenPCR:
         if not self.devicepath:
             raise RuntimeError("No device path set.")
         Status = self.readstatus()
-        CurrentNonce = Status['nonce']
+        CurrentNonce = Status.get('nonce', 0)
         #        CurrentNonce = 65534 # For debugging purposes only, replace with the above..
         if CurrentNonce < 65535:  # Max int size on arduino; wrap around to avoid bugs.
             NewNonce = CurrentNonce + 1
@@ -209,9 +209,9 @@ class OpenPCR:
         if not self.devicepath:
             raise RuntimeError("No device path set.")
         S = self.readstatus()
-        if (S['state'] == 'stopped') or (S['job'] == 'idle'):
+        if (S.get('state', 'stopped') == 'stopped') or (S.get('job', 'idle') == 'idle'):
             return 'Inactive'  # OpenPCR not running, will probably raise keyerrors below if we proceed.
-        if S['state'] == 'complete':
+        if S.get('state') == 'complete':
             return 'Complete'
         thisline = []
         try:
@@ -228,19 +228,23 @@ class OpenPCR:
         if not self.devicepath:
             raise RuntimeError("No device path set.")
         S = self.readstatus()
-        if S['state'] == 'complete':
+        if S.get('state') == 'complete':
             print("Program complete.", end="")
             return None
-        if S['state'] == 'stopped':
+        if S.get('state', 'stopped') == 'stopped':
             print("System ready. No program running.")
-            idle_status = f"""Block: {S['blocktemp']}°C, Lid: {S['lidtemp']}°C, Contrast: {S['contrast']}"""
+            idle_status = (f"Block: {S.get('blocktemp', '?')}°C, "
+                           f"Lid: {S.get('lidtemp', '?')}°C, "
+                           f"Contrast: {S.get('contrast', '?')}")
             print(idle_status, end="")
             return None
         PrettyStatus = '''Current Program: {0}
  Step '{1}' of cycle {2}
  Currently: {3}
  Block: {4}°C, Lid: {5}°C
- Remaining Time: {6}'''.format(S['program'], S['currentstep'], str(S['cycle']), S['job'], str(S['blocktemp']),
-                               str(S['lidtemp']), S['timeleft'])
+ Remaining Time: {6}'''.format(S.get('program', '?'), S.get('currentstep', '?'),
+                               S.get('cycle', '?'), S.get('job', '?'),
+                               S.get('blocktemp', '?'), S.get('lidtemp', '?'),
+                               S.get('timeleft', '?'))
         print(PrettyStatus, end="")
         return None
