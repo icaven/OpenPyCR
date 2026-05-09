@@ -105,6 +105,8 @@ class OpenPCR:
             raise RuntimeError("No device path set.")
         with open(self.devicepath + 'CONTROL.TXT', encoding='utf-8', mode='w') as ProgramPipe:
             ProgramPipe.write(program)
+            ProgramPipe.flush()
+            os.fsync(ProgramPipe.fileno())
     
     def test(self):
         if not self.devicepath:
